@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CNB CEO Command Center</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --text:#111827; --muted:#6b7280; --line:#e5e7eb; --brand:#111827; --blue:#2563eb; --green:#16a34a; --red:#dc2626; --yellow:#ca8a04; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:22px; background:#111827; color:white; position:sticky; top:0; z-index:10; }
+    header h1 { margin:0; font-size:24px; }
+    header p { margin:6px 0 0; color:#d1d5db; }
+    main { padding:18px; max-width:1200px; margin:auto; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.04); }
+    .card h3 { margin:0 0 6px; font-size:14px; color:var(--muted); }
+    .card .big { font-size:28px; font-weight:700; }
+    .tabs { display:flex; overflow:auto; gap:8px; margin:10px 0 16px; }
+    .tab { border:1px solid var(--line); background:white; border-radius:999px; padding:10px 14px; cursor:pointer; white-space:nowrap; }
+    .tab.active { background:#111827; color:white; }
+    .section { display:none; }
+    .section.active { display:block; }
+    .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-bottom:12px; }
+    input, select, textarea { width:100%; border:1px solid var(--line); border-radius:12px; padding:11px; font-size:14px; background:white; }
+    textarea { min-height:70px; grid-column:1/-1; }
+    button { border:0; border-radius:12px; padding:10px 13px; background:#111827; color:white; cursor:pointer; font-size:14px; }
+    button.secondary { background:#e5e7eb; color:#111827; }
+    button.danger { background:var(--red); }
+    button.green { background:var(--green); }
+    .row { background:white; border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0; }
+    .row-top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; flex-wrap:wrap; }
+    .title { font-weight:700; font-size:16px; }
+    .muted { color:var(--muted); font-size:13px; margin-top:4px; }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .badge { display:inline-block; padding:5px 9px; border-radius:999px; font-size:12px; background:#eef2ff; color:#3730a3; margin:2px; }
+    .Critical { background:#fee2e2; color:#991b1b; }
+    .High { background:#ffedd5; color:#9a3412; }
+    .Medium { background:#f3e8ff; color:#6b21a8; }
+    .Completed, .Delivered, .Paid { background:#dcfce7; color:#166534; }
+    .Waiting, .Pending, .Hold { background:#fef9c3; color:#854d0e; }
+    .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 16px; }
+    .search { flex:1; min-width:220px; }
+    footer { text-align:center; padding:24px; color:#6b7280; font-size:13px; }
+    @media (max-width:600px){ header h1{font-size:20px;} .card .big{font-size:23px;} }
+  </style>
+</head>
+<body>
+<header>
+  <h1>CNB CEO Command Center</h1>
+  <p>Task tracker, customer CRM, vehicle orders, finance and reminders for CNB Cars.</p>
+</header>
+<main>
+  <div class="toolbar">
+    <input id="globalSearch" class="search" placeholder="Search all records..." oninput="renderAll()" />
+    <button onclick="exportData()">Export Backup</button>
+    <button class="secondary" onclick="document.getElementById('backupText').focus()">Restore</button>
+  </div>
+
+  <div class="cards">
+    <div class="card"><h3>Open Tasks</h3><div class="big" id="openTasks">0</div></div>
+    <div class="card"><h3>Active Leads</h3><div class="big" id="activeLeads">0</div></div>
+    <div class="card"><h3>Vehicle Orders</h3><div class="big" id="vehicleOrders">0</div></div>
+    <div class="card"><h3>Receivable</h3><div class="big" id="receivable">GHS 0</div></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <section id="dashboard" class="section active">
+    <div class="card"><h2>Today’s CEO Focus</h2><div id="focusList"></div></div>
+  </section>
+
+  <section id="tasks" class="section">
+    <div class="card"><h2>Task Manager</h2>
+      <div class="form">
+        <input id="taskTitle" placeholder="Task title" />
+        <input id="taskArea" placeholder="Area" value="CNB Cars" />
+        <select id="taskPriority"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select>
+        <select id="taskStatus"><option>To Do</option><option>In Progress</option><option>Waiting</option><option>On Hold</option><option>Completed</option><option>Cancelled</option></select>
+        <input id="taskDue" placeholder="Due date" value="Today" />
+        <textarea id="taskNotes" placeholder="Task notes"></textarea>
+        <button onclick="addTask()">Add Task</button>
+      </div>
+      <div id="taskList"></div>
+    </div>
+  </section>
+
+  <section id="crm" class="section">
+    <div class="card"><h2>Customer CRM</h2>
+      <div class="form">
+        <input id="leadCustomer" placeholder="Customer name" />
+        <input id="leadPhone" placeholder="Phone number" />
+        <input id="leadCar" placeholder="Car wanted" />
+        <input id="leadBudget" placeholder="Budget" />
+        <input id="leadSource" placeholder="Source" value="WhatsApp" />
+        <select id="leadStage"><option>New Lead</option><option>Quotation Sent</option><option>Negotiating</option><option>Deposit Paid</option><option>Purchased</option><option>Shipping</option><option>Arrived Tema</option><option>Delivered</option><option>Lost</option></select>
+        <textarea id="leadNotes" placeholder="Lead notes"></textarea>
+        <button onclick="addLead()">Add Lead</button>
+      </div>
+      <div id="leadList"></div>
+    </div>
+  </section>
+
+  <section id="orders" class="section">
+    <div class="card"><h2>Vehicle Order Tracker</h2>
+      <div class="form">
+        <input id="orderVehicle" placeholder="Vehicle" />
+        <input id="orderCustomer" placeholder="Customer" />
+        <input id="orderVin" placeholder="VIN" />
+        <input id="orderPurchase" placeholder="Purchase cost" />
+        <input id="orderShipping" placeholder="Shipping cost" />
+        <input id="orderDuty" placeholder="Estimated duty" />
+        <input id="orderEta" placeholder="ETA" />
+        <input id="orderBalance" placeholder="Balance" />
+        <select id="orderStatus"><option>Purchase Pending</option><option>Purchased</option><option>Shipping</option><option>Arrived Tema</option><option>Clearing</option><option>Delivered</option><option>On Hold</option><option>Cancelled</option></select>
+        <textarea id="orderNotes" placeholder="Order notes"></textarea>
+        <button onclick="addOrder()">Add Order</button>
+      </div>
+      <div id="orderList"></div>
+    </div>
+  </section>
+
+  <section id="finance" class="section">
+    <div class="card"><h2>Finance Tracker</h2>
+      <div class="form">
+        <input id="financeItem" placeholder="Item" />
+        <select id="financeType"><option>Receivable</option><option>Payable</option></select>
+        <input id="financeAmount" placeholder="Amount" type="number" />
+        <select id="financeStatus"><option>Pending</option><option>Part Paid</option><option>Paid</option></select>
+        <button onclick="addFinance()">Add Finance Record</button>
+      </div>
+      <div id="financeList"></div>
+    </div>
+  </section>
+
+  <section id="reminders" class="section">
+    <div class="card"><h2>Reminder Room</h2>
+      <div class="form">
+        <input id="reminderTitle" placeholder="Reminder" />
+        <input id="reminderDate" placeholder="Date" value="Today" />
+        <select id="reminderType"><option>Business</option><option>Personal</option><option>Academic</option><option>Family</option></select>
+        <select id="reminderStatus"><option>Pending</option><option>Completed</option></select>
+        <button onclick="addReminder()">Add Reminder</button>
+      </div>
+      <div id="reminderList"></div>
+    </div>
+  </section>
+
+  <section id="backup" class="section">
+    <div class="card"><h2>Backup and Restore</h2>
+      <p class="muted">Export your backup regularly and keep it on Google Drive or your laptop.</p>
+      <textarea id="backupText" placeholder="Paste backup JSON here, then click Restore Backup"></textarea>
+      <div class="actions"><button onclick="importData()">Restore Backup</button><button class="danger" onclick="resetData()">Reset Demo Data</button></div>
+    </div>
+  </section>
+</main>
+<footer>CNB CEO Command Center — First Deployable Web App Version</footer>
+
+<script>
+const KEY = 'cnb_ceo_command_center_static_v1';
+const tabs = ['dashboard','tasks','crm','orders','finance','reminders','backup'];
+const defaultData = {
+ tasks:[{id:1,title:'Send quotation to Mr. Mensah for Jetour X70 Plus',area:'CNB Cars',priority:'High',status:'In Progress',due:'Today',notes:'Include FOB, shipping, estimated duty and service charge.'},{id:2,title:'Confirm shipping slot from Guangzhou to Tema',area:'Operations',priority:'Critical',status:'Waiting',due:'Today',notes:'Check with shipping agent.'}],
+ leads:[{id:1,customer:'Kwame Ofori',phone:'0240000000',car:'BYD Song Plus',budget:'GHS 260,000',source:'WhatsApp',stage:'Quotation Sent',notes:'Wants delivery within 8 weeks.'}],
+ orders:[{id:1,vehicle:'Toyota Corolla Hybrid 2019',customer:'Akua Boateng',vin:'Pending',purchase:'GHS 160,000',shipping:'GHS 22,000',duty:'GHS 38,000',eta:'28 May 2026',balance:'GHS 45,000',status:'Shipping',notes:'Documents expected from supplier.'}],
+ finance:[{id:1,item:'Akua Boateng balance',type:'Receivable',amount:45000,status:'Pending'}],
+ reminders:[{id:1,title:'Call all hot leads',date:'Today',type:'Business',status:'Pending'}]
+};
+let data = JSON.parse(localStorage.getItem(KEY) || JSON.stringify(defaultData));
+function save(){ localStorage.setItem(KEY, JSON.stringify(data)); renderAll(); }
+function id(){ return Date.now() + Math.floor(Math.random()*1000); }
+function q(){ return document.getElementById('globalSearch').value.toLowerCase(); }
+function match(x){ return JSON.stringify(x).toLowerCase().includes(q()); }
+function badge(v){ return `<span class="badge ${String(v).replaceAll(' ','')}">${v}</span>`; }
+function ghPhone(phone){ let c=String(phone||'').replace(/\D/g,''); if(c.startsWith('0')) return '233'+c.slice(1); return c; }
+function esc(s){ return String(s??'').replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+function money(n){ return 'GHS '+Number(n||0).toLocaleString(); }
+function makeTabs(){ document.getElementById('tabs').innerHTML = tabs.map(t=>`<button class="tab ${t==='dashboard'?'active':''}" onclick="showTab('${t}',this)">${t[0].toUpperCase()+t.slice(1)}</button>`).join(''); }
+function showTab(id, el){ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); el.classList.add('active'); }
+function setStatus(type,i,v){ data[type][i].status=v; save(); }
+function setStage(i,v){ data.leads[i].stage=v; save(); }
+function del(type,i){ if(confirm('Delete this record?')){ data[type].splice(i,1); save(); } }
+function addTask(){ data.tasks.unshift({id:id(), title:taskTitle.value, area:taskArea.value, priority:taskPriority.value, status:taskStatus.value, due:taskDue.value, notes:taskNotes.value}); taskTitle.value=taskNotes.value=''; save(); }
+function addLead(){ data.leads.unshift({id:id(), customer:leadCustomer.value, phone:leadPhone.value, car:leadCar.value, budget:leadBudget.value, source:leadSource.value, stage:leadStage.value, notes:leadNotes.value}); leadCustomer.value=leadPhone.value=leadCar.value=leadBudget.value=leadNotes.value=''; save(); }
+function addOrder(){ data.orders.unshift({id:id(), vehicle:orderVehicle.value, customer:orderCustomer.value, vin:orderVin.value, purchase:orderPurchase.value, shipping:orderShipping.value, duty:orderDuty.value, eta:orderEta.value, balance:orderBalance.value, status:orderStatus.value, notes:orderNotes.value}); orderVehicle.value=orderCustomer.value=orderVin.value=orderPurchase.value=orderShipping.value=orderDuty.value=orderEta.value=orderBalance.value=orderNotes.value=''; save(); }
+function addFinance(){ data.finance.unshift({id:id(), item:financeItem.value, type:financeType.value, amount:Number(financeAmount.value||0), status:financeStatus.value}); financeItem.value=financeAmount.value=''; save(); }
+function addReminder(){ data.reminders.unshift({id:id(), title:reminderTitle.value, date:reminderDate.value, type:reminderType.value, status:reminderStatus.value}); reminderTitle.value=''; save(); }
+function exportData(){ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='cnb-ceo-command-center-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); URL.revokeObjectURL(url); }
+function importData(){ try{ const parsed=JSON.parse(backupText.value); if(!parsed.tasks||!parsed.leads||!parsed.orders) return alert('Invalid backup'); data=parsed; save(); backupText.value=''; alert('Backup restored'); }catch(e){ alert('Paste a valid backup JSON'); } }
+function resetData(){ if(confirm('Reset to demo data?')){ data=JSON.parse(JSON.stringify(defaultData)); save(); } }
+function renderAll(){
+ openTasks.textContent=data.tasks.filter(t=>t.status!=='Completed').length;
+ activeLeads.textContent=data.leads.filter(l=>!['Lost','Delivered'].includes(l.stage)).length;
+ vehicleOrders.textContent=data.orders.length;
+ receivable.textContent=money(data.finance.filter(f=>f.type==='Receivable'&&f.status!=='Paid').reduce((a,b)=>a+Number(b.amount||0),0));
+ const focus=data.tasks.filter(t=>['High','Critical'].includes(t.priority)&&t.status!=='Completed').slice(0,3);
+ focusList.innerHTML=focus.length?focus.map(t=>`<div class="row"><div class="title">${esc(t.title)}</div><div class="muted">${esc(t.area)} • Due: ${esc(t.due)}</div>${badge(t.priority)} ${badge(t.status)}</div>`).join(''):'<p class="muted">No urgent task pending.</p>';
+ taskList.innerHTML=data.tasks.filter(match).map((t,i)=>`<div class="row"><div class="row-top"><div><div class="title">${esc(t.title)}</div><div class="muted">${esc(t.area)} • Due: ${esc(t.due)}</div><p>${esc(t.notes)}</p>${badge(t.priority)} ${badge(t.status)}</div></div><div class="actions"><select onchange="setStatus('tasks',${i},this.value)">${['To Do','In Progress','Waiting','On Hold','Completed','Cancelled'].map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select><button class="green" onclick="setStatus('tasks',${i},'Completed')">Done</button><button class="danger" onclick="del('tasks',${i})">Delete</button></div></div>`).join('');
+ leadList.innerHTML=data.leads.filter(match).map((l,i)=>`<div class="row"><div class="row-top"><div><div class="title">${esc(l.customer)}</div><div class="muted">${esc(l.phone)} • ${esc(l.car)} • ${esc(l.budget)} • ${esc(l.source)}</div><p>${esc(l.notes)}</p>${badge(l.stage)}</div></div><div class="actions"><select onchange="setStage(${i},this.value)">${['New Lead','Quotation Sent','Negotiating','Deposit Paid','Purchased','Shipping','Arrived Tema','Delivered','Lost'].map(s=>`<option ${s===l.stage?'selected':''}>${s}</option>`).join('')}</select><a href="https://wa.me/${ghPhone(l.phone)}?text=${encodeURIComponent('Hello '+l.customer+', this is CNB Cars following up on your interest in '+l.car+'.')}" target="_blank"><button>WhatsApp</button></a><a href="tel:${esc(l.phone)}"><button class="secondary">Call</button></a><button class="danger" onclick="del('leads',${i})">Delete</button></div></div>`).join('');
+ orderList.innerHTML=data.orders.filter(match).map((o,i)=>`<div class="row"><div class="title">${esc(o.vehicle)}</div><div class="muted">Customer: ${esc(o.customer)} • VIN: ${esc(o.vin)} • ETA: ${esc(o.eta)}</div><div class="muted">Purchase: ${esc(o.purchase)} • Shipping: ${esc(o.shipping)} • Duty: ${esc(o.duty)} • Balance: ${esc(o.balance)}</div><p>${esc(o.notes)}</p>${badge(o.status)}<div class="actions"><select onchange="setStatus('orders',${i},this.value)">${['Purchase Pending','Purchased','Shipping','Arrived Tema','Clearing','Delivered','On Hold','Cancelled'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select><button class="danger" onclick="del('orders',${i})">Delete</button></div></div>`).join('');
+ financeList.innerHTML=data.finance.filter(match).map((f,i)=>`<div class="row"><div class="title">${esc(f.item)}</div><div class="muted">${esc(f.type)} • ${money(f.amount)}</div>${badge(f.type)} ${badge(f.status)}<div class="actions"><select onchange="setStatus('finance',${i},this.value)"><option ${f.status==='Pending'?'selected':''}>Pending</option><option ${f.status==='Part Paid'?'selected':''}>Part Paid</option><option ${f.status==='Paid'?'selected':''}>Paid</option></select><button class="danger" onclick="del('finance',${i})">Delete</button></div></div>`).join('');
+ reminderList.innerHTML=data.reminders.filter(match).map((r,i)=>`<div class="row"><div class="title">${esc(r.title)}</div><div class="muted">${esc(r.type)} • ${esc(r.date)}</div>${badge(r.status)}<div class="actions"><button class="green" onclick="setStatus('reminders',${i},'Completed')">Done</button><button class="danger" onclick="del('reminders',${i})">Delete</button></div></div>`).join('');
+}
+makeTabs(); renderAll();
+</script>
+</body>
+</html>
